@@ -1,0 +1,39 @@
+@model AuthorFormViewModel
+
+<form method="post" enctype="multipart/form-data" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? null : Model.Id.ToString())">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-error text-sm mb-4"></div>
+
+    <partial name="_ImageField" model='new ImageFieldModel("Ảnh tác giả", Model.ImageUrl)' />
+
+    <div class="mb-4">
+        <label asp-for="Name" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-error text-xs"></span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
+            <label asp-for="Nationality" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+            <input asp-for="Nationality" class="form-control" />
+            <span asp-validation-for="Nationality" class="text-error text-xs"></span>
+        </div>
+        <div>
+            <label asp-for="BirthYear" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+            <input asp-for="BirthYear" type="number" class="form-control" />
+            <span asp-validation-for="BirthYear" class="text-error text-xs"></span>
+        </div>
+    </div>
+
+    <div class="mb-6">
+        <label asp-for="Bio" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+        <textarea asp-for="Bio" rows="5" class="form-control"></textarea>
+        <span asp-validation-for="Bio" class="text-error text-xs"></span>
+    </div>
+
+    <div class="flex gap-3">
+        <button type="submit" class="btn">Lưu</button>
+        <a asp-action="Index" class="btn-outline">Hủy</a>
+    </div>
+</form>

@@ -1,0 +1,10 @@
+@using MyDotnetProject.Models.User
+@model List<Users>
+
+<h1>List of Users</h1>
+@foreach(var user in Model)
+{
+    <div>
+        @user.name - @user.email - @user.role
+    </div>
+}

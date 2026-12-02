@@ -1,0 +1,34 @@
+@{
+    ViewData["Title"] = "Đăng nhập";
+    Layout = "_AuthLayout";
+}
+
+<h1 class="text-2xl font-semibold text-dark dark:text-white mb-1">Đăng nhập</h1>
+<p class="text-sm text-bodytext dark:text-darklink mb-8">Nhập thông tin tài khoản để tiếp tục.</p>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="mb-5 rounded-md bg-lighterror text-error px-4 py-3 text-sm">
+        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div>@error.ErrorMessage</div>
+        }
+    </div>
+}
+
+<form method="post" asp-controller="Auth" asp-action="LoginForm" class="flex flex-col gap-4">
+    <div>
+        <label class="block mb-1.5 text-sm font-medium text-dark dark:text-white">Email</label>
+        <input type="email" name="email" class="form-control" placeholder="you@example.com" required />
+    </div>
+    <div>
+        <label class="block mb-1.5 text-sm font-medium text-dark dark:text-white">Mật khẩu</label>
+        <input type="password" name="password" class="form-control" placeholder="••••••••" required />
+    </div>
+    <button type="submit" class="btn w-full mt-2">Đăng nhập</button>
+</form>
+
+<p class="mt-6 text-center text-sm text-bodytext dark:text-darklink">
+    Chưa có tài khoản?
+    <a asp-controller="Auth" asp-action="Register" class="text-primary font-medium hover:underline">Đăng ký ngay</a>
+</p>

@@ -1,0 +1,26 @@
+@model StatCardModel
+@{
+    // Class Tailwind phải viết nguyên văn để được quét khi build CSS
+    var (iconBg, iconColor) = Model.Tone switch
+    {
+        "secondary" => ("bg-lightsecondary", "text-secondary"),
+        "success" => ("bg-lightsuccess", "text-success"),
+        "error" => ("bg-lighterror", "text-error"),
+        "warning" => ("bg-lightwarning", "text-warning"),
+        "info" => ("bg-lightinfo", "text-info"),
+        _ => ("bg-lightprimary", "text-primary"),
+    };
+}
+
+<div class="card h-full">
+    <div class="card-body flex items-center gap-4">
+        <div class="h-12 w-12 shrink-0 rounded-md @iconBg flex items-center justify-center">
+            <iconify-icon icon="@Model.Icon" class="text-2xl @iconColor"></iconify-icon>
+        </div>
+        <div class="min-w-0">
+            <p class="card-subtitle mb-1">@Model.Title</p>
+            <h4 class="text-2xl font-semibold text-dark dark:text-white">@Model.Value</h4>
+            <p class="text-xs text-bodytext dark:text-darklink mt-0.5">@Model.Sub</p>
+        </div>
+    </div>
+</div>

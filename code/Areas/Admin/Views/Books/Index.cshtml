@@ -1,0 +1,140 @@
+@model List<Book>
+@{
+    ViewData["Title"] = "Quản lý sách";
+    var search = ViewData["Search"] as string;
+    var categoryId = ViewData["CategoryId"] as int?;
+    var categories = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewData["Categories"]!;
+    var currentPage = (int)ViewData["Page"]!;
+    var totalPages = (int)ViewData["TotalPages"]!;
+    var total = (int)ViewData["Total"]!;
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="lg:flex items-center justify-between mb-6 gap-3">
+            <div>
+                <h5 class="card-title">Danh sách sách</h5>
+                <p class="card-subtitle">@total đầu sách</p>
+            </div>
+            <div class="flex flex-wrap gap-3 lg:mt-0 mt-4">
+                <form method="get" class="flex gap-3">
+                    <select name="categoryId" onchange="this.form.submit()">
+                        <option value="">Tất cả danh mục</option>
+                        @foreach (var c in categories)
+                        {
+                            <option value="@c.Value" selected="@c.Selected">@c.Text</option>
+                        }
+                    </select>
+                    <input type="text" name="search" value="@search" placeholder="Tìm theo tên sách hoặc ISBN..." class="form-control" />
+                </form>
+                <a asp-action="Create" class="btn whitespace-nowrap flex items-center gap-2">
+                    <iconify-icon icon="solar:add-circle-linear"></iconify-icon>
+                    <span>Thêm sách</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="flex flex-col">
+            <div class="-m-1.5 overflow-x-auto">
+                <div class="p-1.5 min-w-full inline-block align-middle">
+                    <table class="min-w-full divide-y divide-border dark:divide-darkborder">
+                        <thead>
+                            <tr>
+                                <th class="text-left p-4 ps-0 font-semibold text-dark dark:text-white">Sách</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Danh mục</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Tác giả</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">NXB</th>
+                                <th class="text-right p-4 font-semibold text-dark dark:text-white">Số bản</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Trạng thái</th>
+                                <th class="text-right p-4 font-semibold text-dark dark:text-white">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border dark:divide-darkborder">
+                            @if (Model.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="7" class="p-6 text-center text-bodytext dark:text-darklink">Không có dữ liệu</td>
+                                </tr>
+                            }
+                            @foreach (var book in Model)
+                            {
+                                <tr>
+                                    <td class="p-4 ps-0">
+                                        <div class="flex items-center gap-3">
+                                            <partial name="_Thumb" model='new ThumbModel(book.ImageUrl, "solar:book-2-linear", true)' />
+                                            <div>
+                                                <h6 class="mb-0">@book.Title</h6>
+                                                @if (!string.IsNullOrEmpty(book.Isbn))
+                                                {
+                                                    <span class="text-xs text-bodytext dark:text-darklink">ISBN: @book.Isbn</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="p-4 whitespace-nowrap"><span class="badge-md bg-lightprimary">@book.Category.Name</span></td>
+                                    <td class="p-4 whitespace-nowrap text-bodytext dark:text-darklink">@book.Author.Name</td>
+                                    <td class="p-4 whitespace-nowrap text-bodytext dark:text-darklink">@book.Publisher.Name</td>
+                                    <td class="p-4 whitespace-nowrap text-right">
+                                        @if (book.Stock == 0)
+                                        {
+                                            <span class="text-error font-medium">Hết bản</span>
+                                        }
+                                        else
+                                        {
+                                            @book.Stock
+                                        }
+                                    </td>
+                                    <td class="p-4">
+                                        @if (book.IsActive)
+                                        {
+                                            <span class="badge-md bg-lightsuccess text-success">Cho mượn</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge-md bg-lighterror text-error">Ngừng cho mượn</span>
+                                        }
+                                    </td>
+                                    <td class="p-4 text-right">
+                                        <div class="flex justify-end gap-2">
+                                            <a asp-action="Edit" asp-route-id="@book.Id"
+                                               class="btn-outline-primary h-9 w-9 flex items-center justify-center !p-0" title="Sửa">
+                                                <iconify-icon icon="solar:pen-linear"></iconify-icon>
+                                            </a>
+                                            <button type="button"
+                                                    class="btn-light-error h-9 w-9 flex items-center justify-center rounded-md"
+                                                    title="Xóa" data-hs-overlay="#delete-modal-@book.Id">
+                                                <iconify-icon icon="solar:trash-bin-trash-linear"></iconify-icon>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="flex items-center justify-between mt-6">
+                <span class="text-sm text-bodytext dark:text-darklink">Trang @currentPage / @totalPages</span>
+                <div class="flex gap-2">
+                    @if (currentPage > 1)
+                    {
+                        <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-search="@search" asp-route-categoryId="@categoryId" class="btn-outline">Trước</a>
+                    }
+                    @if (currentPage < totalPages)
+                    {
+                        <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-search="@search" asp-route-categoryId="@categoryId" class="btn-outline">Sau</a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@foreach (var book in Model)
+{
+    <partial name="_DeleteModal" model='new DeleteModalModel(book.Id, $"Bạn có chắc muốn xóa sách \"{book.Title}\"? Hành động này không thể hoàn tác.")' />
+}

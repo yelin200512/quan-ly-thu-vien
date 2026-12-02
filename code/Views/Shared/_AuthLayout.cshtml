@@ -1,0 +1,44 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi" data-color-theme="Blue_Theme">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Hệ thống quản lý thư viện</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+</head>
+<body class="font-sans bg-white dark:bg-dark">
+    <div class="min-h-screen flex">
+        <!-- Banner side -->
+        <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden">
+            <img src="~/imgs/banner-login.png" alt="" class="absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-primary/70 via-primary/10 to-transparent"></div>
+            <div class="relative z-10 flex flex-col justify-between p-12 w-full">
+                <a href="/" class="flex items-center gap-2">
+                    <span class="h-10 w-10 rounded-md bg-white/90 flex items-center justify-center text-primary font-bold text-lg">M</span>
+                    <span class="text-xl font-semibold text-dark">Hệ thống quản lý thư viện</span>
+                </a>
+                <div class="max-w-md">
+                    <h2 class="text-3xl font-semibold text-dark mb-3">Chào mừng trở lại</h2>
+                    <p class="text-link">Quản lý người dùng, phân quyền và dữ liệu của bạn một cách an toàn, nhanh chóng.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form side -->
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-10 bg-lightgray dark:bg-dark">
+            <div class="w-full max-w-sm">
+                <div class="flex lg:hidden items-center gap-2 mb-8 justify-center">
+                    <span class="h-10 w-10 rounded-md bg-primary flex items-center justify-center text-white font-bold text-lg">M</span>
+                    <span class="text-xl font-semibold text-dark dark:text-white">MyDotnetProject</span>
+                </div>
+
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+</body>
+</html>

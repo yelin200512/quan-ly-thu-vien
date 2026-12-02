@@ -1,0 +1,24 @@
+@model CategoryFormViewModel
+
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? null : Model.Id.ToString())">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-error text-sm mb-4"></div>
+
+    <div class="mb-4">
+        <label asp-for="Name" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-error text-xs"></span>
+    </div>
+
+    <div class="mb-6">
+        <label asp-for="Description" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+        <textarea asp-for="Description" rows="3" class="form-control"></textarea>
+        <span asp-validation-for="Description" class="text-error text-xs"></span>
+    </div>
+
+    <div class="flex gap-3">
+        <button type="submit" class="btn">Lưu</button>
+        <a asp-action="Index" class="btn-outline">Hủy</a>
+    </div>
+</form>

@@ -1,0 +1,14 @@
+@model Loan
+
+@if (Model.IsReturned)
+{
+    <span class="badge-md bg-lightsuccess text-success">Đã trả</span>
+}
+else if (Model.IsOverdue)
+{
+    <span class="badge-md bg-lighterror text-error">Quá hạn</span>
+}
+else
+{
+    <span class="badge-md bg-lightprimary">Đang mượn</span>
+}

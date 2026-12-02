@@ -1,0 +1,55 @@
+@model UserFormViewModel
+@{
+    ViewData["Title"] = "Sửa User";
+}
+
+<div class="card  w-full">
+    <div class="card-body">
+        <h5 class="card-title mb-6">Sửa thông tin User</h5>
+
+        <form method="post" asp-action="Edit" asp-route-id="@Model.Id">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="text-error text-sm mb-4"></div>
+
+            <div class="mb-4">
+                <label asp-for="Name" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-for="Name" class="text-error text-xs"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Email" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-for="Email" class="text-error text-xs"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Password" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+                <input asp-for="Password" class="form-control" placeholder="Để trống nếu không đổi mật khẩu" />
+                <span asp-for="Password" class="text-error text-xs"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Role" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+                <select asp-for="Role" class="w-full">
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                </select>
+                <span asp-for="Role" class="text-error text-xs"></span>
+            </div>
+
+            <div class="mb-6 flex items-center gap-2">
+                <div class="form-check-input">
+                    <input asp-for="IsActive" type="checkbox" />
+                </div>
+                <label asp-for="IsActive" class="text-sm font-medium text-dark dark:text-white"></label>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="submit" class="btn">Cập nhật</button>
+                <a asp-action="Index" class="btn-outline">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>

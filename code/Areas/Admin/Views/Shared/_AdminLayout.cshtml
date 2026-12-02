@@ -1,0 +1,117 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi" class="light" data-color-theme="Blue_Theme">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/iconify-icon@1.0.8/dist/iconify-icon.min.js"></script>
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+</head>
+<body class="bg-lightgray dark:bg-dark font-sans">
+    <div id="admin-wrapper" class="flex">
+        <!-- Sidebar -->
+        <aside id="admin-sidebar"
+               class="hs-overlay hs-overlay-open:translate-x-0 -translate-x-full xl:translate-x-0 transform hidden xl:block fixed top-0 left-0 bottom-0 z-20 w-[260px] border-r border-border dark:border-darkborder bg-white dark:bg-dark transition-all duration-300">
+            <div class="py-5 px-6 flex items-center gap-2">
+                <iconify-icon icon="solar:shield-user-bold" class="text-2xl text-primary"></iconify-icon>
+                <span class="text-lg font-semibold text-dark dark:text-white">Quản lý thư viện</span>
+            </div>
+            <nav class="px-4 mt-4 flex flex-col gap-1">
+                <a asp-area="Admin" asp-controller="HomeAdmin" asp-action="Index"
+                   class="sidebar-link dark-sidebar-link px-3 py-2.5 gap-3 @(currentController == "HomeAdmin" ? "activemenu" : "")">
+                    <iconify-icon icon="solar:widget-linear" class="text-xl shrink-0"></iconify-icon>
+                    <span>Thống kê</span>
+                </a>
+                <a asp-area="Admin" asp-controller="Users" asp-action="Index"
+                   class="sidebar-link dark-sidebar-link px-3 py-2.5 gap-3 @(currentController == "Users" ? "activemenu" : "")">
+                    <iconify-icon icon="solar:users-group-rounded-linear" class="text-xl shrink-0"></iconify-icon>
+                    <span>Quản lý Users</span>
+                </a>
+
+                <p class="px-3 mt-4 mb-1 text-xs font-semibold uppercase text-bodytext dark:text-darklink">Thư viện sách</p>
+                <a asp-area="Admin" asp-controller="Loans" asp-action="Index"
+                   class="sidebar-link dark-sidebar-link px-3 py-2.5 gap-3 @(currentController == "Loans" ? "activemenu" : "")">
+                    <iconify-icon icon="solar:transfer-horizontal-linear" class="text-xl shrink-0"></iconify-icon>
+                    <span>Mượn / trả sách</span>
+                </a>
+                <a asp-area="Admin" asp-controller="Books" asp-action="Index"
+                   class="sidebar-link dark-sidebar-link px-3 py-2.5 gap-3 @(currentController == "Books" ? "activemenu" : "")">
+                    <iconify-icon icon="solar:book-2-linear" class="text-xl shrink-0"></iconify-icon>
+                    <span>Sách</span>
+                </a>
+                <a asp-area="Admin" asp-controller="Categories" asp-action="Index"
+                   class="sidebar-link dark-sidebar-link px-3 py-2.5 gap-3 @(currentController == "Categories" ? "activemenu" : "")">
+                    <iconify-icon icon="solar:tag-linear" class="text-xl shrink-0"></iconify-icon>
+                    <span>Danh mục</span>
+                </a>
+                <a asp-area="Admin" asp-controller="Authors" asp-action="Index"
+                   class="sidebar-link dark-sidebar-link px-3 py-2.5 gap-3 @(currentController == "Authors" ? "activemenu" : "")">
+                    <iconify-icon icon="solar:pen-new-square-linear" class="text-xl shrink-0"></iconify-icon>
+                    <span>Tác giả</span>
+                </a>
+                <a asp-area="Admin" asp-controller="Publishers" asp-action="Index"
+                   class="sidebar-link dark-sidebar-link px-3 py-2.5 gap-3 @(currentController == "Publishers" ? "activemenu" : "")">
+                    <iconify-icon icon="solar:buildings-2-linear" class="text-xl shrink-0"></iconify-icon>
+                    <span>Nhà xuất bản</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Page wrapper -->
+        <div class="w-full xl:ml-[260px]">
+            <header class="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white dark:bg-dark border-b border-border dark:border-darkborder px-5 py-3">
+                <a class="xl:hidden text-2xl cursor-pointer text-link dark:text-darklink h-10 w-10 flex items-center justify-center rounded-full light-dark-hoverbg"
+                   data-hs-overlay="#admin-sidebar" aria-controls="admin-sidebar" aria-label="Toggle navigation">
+                    <iconify-icon icon="solar:hamburger-menu-linear"></iconify-icon>
+                </a>
+                <h5 class="text-base font-semibold grow">@ViewData["Title"]</h5>
+
+                <div class="hs-dropdown relative inline-flex">
+                    <button type="button" class="flex items-center gap-2 cursor-pointer" aria-haspopup="menu">
+                        <span class="h-9 w-9 rounded-full bg-lightprimary text-primary flex items-center justify-center font-semibold">
+                            @(User?.Identity?.Name?.Substring(0, 1).ToUpper() ?? "A")
+                        </span>
+                        <span class="hidden sm:block text-sm font-medium text-dark dark:text-white">@User?.Identity?.Name</span>
+                        <iconify-icon icon="solar:alt-arrow-down-linear" class="text-sm"></iconify-icon>
+                    </button>
+                    <div class="hs-dropdown-menu hs-dropdown-open:opacity-100 opacity-0 hidden min-w-[180px] z-20 mt-2 p-2 end-0 absolute">
+                        <form method="post" asp-area="" asp-controller="Auth" asp-action="Logout">
+                            <button type="submit" class="dropdown-menu-link w-full text-left px-3 py-2 gap-2">
+                                <iconify-icon icon="solar:logout-3-linear"></iconify-icon>
+                                <span>Đăng xuất</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </header>
+
+            <main class="p-5">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="mb-4 rounded-md bg-lightsuccess text-success px-4 py-3 text-sm">@TempData["Success"]</div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="mb-4 rounded-md bg-lighterror text-error px-4 py-3 text-sm">@TempData["Error"]</div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/preline/preline.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            window.HSStaticMethods.autoInit();
+        });
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            window.HSStaticMethods.autoInit();
+        }
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,14 @@
+@model ThumbModel
+@{
+    var size = Model.Large ? "h-14 w-14" : "h-10 w-10";
+}
+@if (!string.IsNullOrEmpty(Model.Url))
+{
+    <img src="@Model.Url" alt="" class="@size shrink-0 rounded-md object-cover border border-border dark:border-darkborder" />
+}
+else
+{
+    <div class="@size shrink-0 rounded-md bg-lightprimary text-primary flex items-center justify-center">
+        <iconify-icon icon="@Model.Icon" class="text-xl"></iconify-icon>
+    </div>
+}

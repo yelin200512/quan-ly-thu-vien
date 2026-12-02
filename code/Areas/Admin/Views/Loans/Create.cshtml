@@ -1,0 +1,107 @@
+@model LoanFormViewModel
+@{
+    ViewData["Title"] = "Tạo phiếu mượn";
+}
+
+<div class="card w-full">
+    <div class="card-body">
+        <h5 class="card-title mb-6">Tạo phiếu mượn mới</h5>
+
+        <form method="post" asp-action="Create">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="text-error text-sm mb-4"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label asp-for="UserId" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+                    <select asp-for="UserId" asp-items="Model.Users" class="w-full">
+                        <option value="0">-- Chọn người mượn --</option>
+                    </select>
+                    <span asp-validation-for="UserId" class="text-error text-xs"></span>
+                </div>
+                <div>
+                    <label asp-for="BorrowDate" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+                    <input asp-for="BorrowDate" type="date" class="form-control" />
+                    <span asp-validation-for="BorrowDate" class="text-error text-xs"></span>
+                </div>
+                <div>
+                    <label asp-for="DueDate" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+                    <input asp-for="DueDate" type="date" class="form-control" />
+                    <span asp-validation-for="DueDate" class="text-error text-xs"></span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="Note" class="block mb-1 text-sm font-medium text-dark dark:text-white"></label>
+                <input asp-for="Note" class="form-control" />
+                <span asp-validation-for="Note" class="text-error text-xs"></span>
+            </div>
+
+            <div class="mb-6">
+                <div class="flex items-center justify-between gap-3 mb-2">
+                    <label class="block text-sm font-medium text-dark dark:text-white">
+                        Chọn sách (tối đa @Model.MaxBooks cuốn) — <span id="selected-count">0</span> đã chọn
+                    </label>
+                    <input type="text" id="book-filter" placeholder="Lọc theo tên sách hoặc tác giả..." class="form-control max-w-xs" />
+                </div>
+                <span asp-validation-for="BookIds" class="text-error text-xs block mb-2"></span>
+
+                @if (Model.Books.Count == 0)
+                {
+                    <p class="text-bodytext dark:text-darklink text-sm">Hiện không có sách nào còn trong kho để cho mượn.</p>
+                }
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-96 overflow-y-auto pe-1">
+                    @foreach (var book in Model.Books)
+                    {
+                        <label class="book-option flex items-center gap-3 rounded-md border border-border dark:border-darkborder p-3 cursor-pointer"
+                               data-text="@((book.Title + " " + book.Author).ToLowerInvariant())">
+                            <input type="checkbox" name="BookIds" value="@book.Id" class="book-check"
+                                   checked="@Model.BookIds.Contains(book.Id)" />
+                            <partial name="_Thumb" model='new ThumbModel(book.ImageUrl, "solar:book-2-linear")' />
+                            <span class="grow">
+                                <span class="block font-medium text-dark dark:text-white">@book.Title</span>
+                                <span class="block text-xs text-bodytext dark:text-darklink">@book.Author · Còn @book.Stock bản</span>
+                            </span>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button type="submit" class="btn">Tạo phiếu</button>
+                <a asp-action="Index" class="btn-outline">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var max = @Model.MaxBooks;
+            var checks = document.querySelectorAll('.book-check');
+            var counter = document.getElementById('selected-count');
+
+            function refresh() {
+                var selected = document.querySelectorAll('.book-check:checked').length;
+                counter.textContent = selected;
+                checks.forEach(function (c) {
+                    // Đủ số lượng tối đa thì khóa các ô chưa chọn
+                    c.disabled = !c.checked && selected >= max;
+                    c.closest('.book-option').classList.toggle('opacity-50', c.disabled);
+                });
+            }
+
+            checks.forEach(function (c) { c.addEventListener('change', refresh); });
+            refresh();
+
+            document.getElementById('book-filter').addEventListener('input', function (e) {
+                var q = e.target.value.trim().toLowerCase();
+                document.querySelectorAll('.book-option').forEach(function (el) {
+                    el.classList.toggle('hidden', q !== '' && el.dataset.text.indexOf(q) === -1);
+                });
+            });
+        })();
+    </script>
+}

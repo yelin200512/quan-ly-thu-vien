@@ -1,0 +1,137 @@
+@model Loan
+@{
+    ViewData["Title"] = "Phiếu mượn " + Model.Code;
+    var finePerDay = (decimal)ViewData["FinePerDay"]!;
+    var today = DateTime.Today;
+    var pendingCount = Model.Items.Count(i => i.ReturnedDate == null);
+}
+
+<div class="card w-full mb-5">
+    <div class="card-body">
+        <div class="sm:flex items-start justify-between gap-3 mb-6">
+            <div>
+                <div class="flex items-center gap-3">
+                    <h5 class="card-title mb-0">Phiếu mượn @Model.Code</h5>
+                    <partial name="_LoanStatus" model="Model" />
+                </div>
+                <p class="card-subtitle mt-1">Tạo lúc @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+            </div>
+            <div class="flex gap-3 sm:mt-0 mt-4">
+                <a asp-action="Index" class="btn-outline">Quay lại</a>
+                @if (pendingCount > 0)
+                {
+                    <form method="post" asp-action="ReturnAll" asp-route-id="@Model.Id">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn">Trả tất cả (@pendingCount)</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <dl class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <dt class="text-xs text-bodytext dark:text-darklink">Người mượn</dt>
+                <dd class="font-medium text-dark dark:text-white">@Model.User.name</dd>
+                <dd class="text-xs text-bodytext dark:text-darklink">@Model.User.email</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-bodytext dark:text-darklink">Ngày mượn</dt>
+                <dd class="font-medium text-dark dark:text-white">@Model.BorrowDate.ToString("dd/MM/yyyy")</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-bodytext dark:text-darklink">Hạn trả</dt>
+                <dd class="font-medium @(Model.IsOverdue ? "text-error" : "text-dark dark:text-white")">@Model.DueDate.ToString("dd/MM/yyyy")</dd>
+            </div>
+            <div>
+                <dt class="text-xs text-bodytext dark:text-darklink">Tiền phạt đã chốt</dt>
+                <dd class="font-medium @(Model.TotalFine > 0 ? "text-error" : "text-dark dark:text-white")">@Model.TotalFine.ToString("N0") ₫</dd>
+            </div>
+        </dl>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Note))
+        {
+            <p class="mt-4 text-sm text-bodytext dark:text-darklink">Ghi chú: @Model.Note</p>
+        }
+    </div>
+</div>
+
+<div class="card w-full">
+    <div class="card-body">
+        <h5 class="card-title mb-4">Sách trong phiếu (@Model.Items.Count)</h5>
+        <p class="text-xs text-bodytext dark:text-darklink mb-4">Phạt trả trễ: @finePerDay.ToString("N0") ₫ mỗi ngày, mỗi cuốn.</p>
+
+        <div class="-m-1.5 overflow-x-auto">
+            <div class="p-1.5 min-w-full inline-block align-middle">
+                <table class="min-w-full divide-y divide-border dark:divide-darkborder">
+                    <thead>
+                        <tr>
+                            <th class="text-left p-4 ps-0 font-semibold text-dark dark:text-white">Sách</th>
+                            <th class="text-left p-4 font-semibold text-dark dark:text-white">Ngày trả</th>
+                            <th class="text-right p-4 font-semibold text-dark dark:text-white">Tiền phạt</th>
+                            <th class="text-right p-4 font-semibold text-dark dark:text-white">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border dark:divide-darkborder">
+                        @foreach (var item in Model.Items)
+                        {
+                            var returned = item.ReturnedDate != null;
+                            var lateDays = returned ? item.LateDays(item.ReturnedDate!.Value) : item.LateDays(today);
+                            <tr>
+                                <td class="p-4 ps-0">
+                                    <div class="flex items-center gap-3">
+                                        <partial name="_Thumb" model='new ThumbModel(item.Book.ImageUrl, "solar:book-2-linear", true)' />
+                                        <div>
+                                            <h6 class="mb-0">@item.Book.Title</h6>
+                                            <span class="text-xs text-bodytext dark:text-darklink">@item.Book.Author.Name</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="p-4 whitespace-nowrap">
+                                    @if (returned)
+                                    {
+                                        <span class="badge-md bg-lightsuccess text-success">@item.ReturnedDate!.Value.ToString("dd/MM/yyyy")</span>
+                                        @if (lateDays > 0)
+                                        {
+                                            <span class="text-xs text-error ms-1">trễ @lateDays ngày</span>
+                                        }
+                                    }
+                                    else if (lateDays > 0)
+                                    {
+                                        <span class="badge-md bg-lighterror text-error">Quá hạn @lateDays ngày</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-md bg-lightprimary">Chưa trả</span>
+                                    }
+                                </td>
+                                <td class="p-4 whitespace-nowrap text-right">
+                                    @if (returned)
+                                    {
+                                        @(item.FineAmount > 0 ? item.FineAmount.ToString("N0") + " ₫" : "—")
+                                    }
+                                    else if (lateDays > 0)
+                                    {
+                                        <span class="text-error">~ @((lateDays * finePerDay).ToString("N0")) ₫</span>
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </td>
+                                <td class="p-4 text-right">
+                                    @if (!returned)
+                                    {
+                                        <form method="post" asp-action="Return" asp-route-id="@item.Id" class="inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn-outline-primary rounded-md py-1.5 px-3 text-sm">Trả sách</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

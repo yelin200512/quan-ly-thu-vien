@@ -1,0 +1,169 @@
+@model MyLoansViewModel
+@{
+    ViewData["Title"] = "Sách của tôi";
+}
+
+<div class="mb-6">
+    <h4 class="text-2xl font-semibold text-dark dark:text-white mb-1">Sách của tôi</h4>
+    <p class="text-bodytext dark:text-darklink">Các sách bạn đang mượn và lịch sử mượn trả.</p>
+</div>
+
+<!-- Tóm tắt -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
+    <div class="card">
+        <div class="card-body">
+            <p class="card-subtitle mb-1">Đang mượn</p>
+            <h4 class="text-2xl font-semibold text-dark dark:text-white">@Model.Current.Count cuốn</h4>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <p class="card-subtitle mb-1">Quá hạn</p>
+            <h4 class="text-2xl font-semibold @(Model.OverdueCount > 0 ? "text-error" : "text-dark dark:text-white")">@Model.OverdueCount cuốn</h4>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <p class="card-subtitle mb-1">Phạt tạm tính</p>
+            <h4 class="text-2xl font-semibold @(Model.PendingFine > 0 ? "text-error" : "text-dark dark:text-white")">@Model.PendingFine.ToString("N0") ₫</h4>
+        </div>
+    </div>
+</div>
+
+@if (Model.OverdueCount > 0)
+{
+    <div class="mb-6 rounded-md bg-lighterror text-error px-4 py-3 text-sm">
+        Bạn có <strong>@Model.OverdueCount</strong> cuốn đã quá hạn. Vui lòng trả sách sớm tại thư viện để tránh phát sinh thêm tiền phạt
+        (@Model.FinePerDay.ToString("N0") ₫ mỗi ngày, mỗi cuốn).
+    </div>
+}
+
+<!-- Đang mượn -->
+<div class="card mb-6">
+    <div class="card-body">
+        <h5 class="card-title mb-4">Đang mượn</h5>
+
+        @if (Model.Current.Count == 0)
+        {
+            <p class="text-bodytext dark:text-darklink py-6 text-center">Bạn chưa mượn cuốn sách nào.</p>
+        }
+
+        @foreach (var row in Model.Current)
+        {
+            <div class="flex items-center gap-4 py-4 border-b border-border dark:border-darkborder last:border-0">
+                @if (!string.IsNullOrEmpty(row.ImageUrl))
+                {
+                    <img src="@row.ImageUrl" alt="" class="h-20 w-14 shrink-0 rounded-md object-cover border border-border dark:border-darkborder" />
+                }
+                else
+                {
+                    <div class="h-20 w-14 shrink-0 rounded-md bg-lightprimary text-primary flex items-center justify-center">
+                        <iconify-icon icon="solar:book-2-linear" class="text-2xl"></iconify-icon>
+                    </div>
+                }
+
+                <div class="grow min-w-0">
+                    <h6 class="mb-0.5">@row.Title</h6>
+                    <p class="text-xs text-bodytext dark:text-darklink">@row.Author · Phiếu @row.LoanCode</p>
+                    <p class="text-sm mt-2 text-bodytext dark:text-darklink">
+                        Mượn ngày @row.BorrowDate.ToString("dd/MM/yyyy") ·
+                        Hạn trả <strong class="@(row.LateDays > 0 ? "text-error" : "text-dark dark:text-white")">@row.DueDate.ToString("dd/MM/yyyy")</strong>
+                    </p>
+                </div>
+
+                <div class="text-right shrink-0">
+                    @if (row.LateDays > 0)
+                    {
+                        <span class="badge-md bg-lighterror text-error">Quá hạn @row.LateDays ngày</span>
+                        <p class="text-xs text-error mt-1">Phạt tạm tính ~ @row.Fine.ToString("N0") ₫</p>
+                    }
+                    else if (row.DaysLeft == 0)
+                    {
+                        <span class="badge-md bg-lightwarning text-warning">Hết hạn hôm nay</span>
+                    }
+                    else if (row.DaysLeft <= 3)
+                    {
+                        <span class="badge-md bg-lightwarning text-warning">Còn @row.DaysLeft ngày</span>
+                    }
+                    else
+                    {
+                        <span class="badge-md bg-lightprimary">Còn @row.DaysLeft ngày</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Lịch sử -->
+<div class="card">
+    <div class="card-body">
+        <div class="sm:flex items-center justify-between mb-4">
+            <h5 class="card-title">Lịch sử đã trả</h5>
+            @if (Model.HistoryTotal > 0)
+            {
+                <p class="card-subtitle">
+                    @Model.HistoryTotal lượt · Tổng tiền phạt đã chốt: @Model.TotalFinePaid.ToString("N0") ₫
+                </p>
+            }
+        </div>
+
+        @if (Model.History.Count == 0)
+        {
+            <p class="text-bodytext dark:text-darklink py-6 text-center">Chưa có lịch sử trả sách.</p>
+        }
+        else
+        {
+            <div class="-m-1.5 overflow-x-auto">
+                <div class="p-1.5 min-w-full inline-block align-middle">
+                    <table class="min-w-full divide-y divide-border dark:divide-darkborder">
+                        <thead>
+                            <tr>
+                                <th class="text-left p-4 ps-0 font-semibold text-dark dark:text-white">Sách</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Ngày mượn</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Hạn trả</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Ngày trả</th>
+                                <th class="text-right p-4 font-semibold text-dark dark:text-white">Tiền phạt</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border dark:divide-darkborder">
+                            @foreach (var row in Model.History)
+                            {
+                                <tr>
+                                    <td class="p-4 ps-0">
+                                        <h6 class="mb-0">@row.Title</h6>
+                                        <span class="text-xs text-bodytext dark:text-darklink">@row.Author · @row.LoanCode</span>
+                                    </td>
+                                    <td class="p-4 whitespace-nowrap text-bodytext dark:text-darklink">@row.BorrowDate.ToString("dd/MM/yyyy")</td>
+                                    <td class="p-4 whitespace-nowrap text-bodytext dark:text-darklink">@row.DueDate.ToString("dd/MM/yyyy")</td>
+                                    <td class="p-4 whitespace-nowrap">
+                                        <span class="badge-md bg-lightsuccess text-success">@row.ReturnedDate!.Value.ToString("dd/MM/yyyy")</span>
+                                        @if (row.LateDays > 0)
+                                        {
+                                            <span class="text-xs text-error ms-1">trễ @row.LateDays ngày</span>
+                                        }
+                                    </td>
+                                    <td class="p-4 whitespace-nowrap text-right">
+                                        @if (row.Fine > 0)
+                                        {
+                                            <span class="text-error font-medium">@row.Fine.ToString("N0") ₫</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-bodytext dark:text-darklink">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @if (Model.HistoryTotal > Model.History.Count)
+            {
+                <p class="text-xs text-bodytext dark:text-darklink mt-4">Hiển thị @Model.History.Count lượt gần nhất.</p>
+            }
+        }
+    </div>
+</div>

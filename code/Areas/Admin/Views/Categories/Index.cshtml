@@ -1,0 +1,81 @@
+@model List<Category>
+@{
+    ViewData["Title"] = "Danh mục sách";
+    var search = ViewData["Search"] as string;
+    var counts = (Dictionary<int, int>)ViewData["BookCounts"]!;
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="sm:flex items-center justify-between mb-6 gap-3">
+            <div>
+                <h5 class="card-title">Danh mục sách</h5>
+                <p class="card-subtitle">Phân loại sách theo thể loại</p>
+            </div>
+            <div class="flex gap-3 sm:mt-0 mt-4">
+                <form method="get" class="relative">
+                    <input type="text" name="search" value="@search" placeholder="Tìm theo tên danh mục..." class="form-control" />
+                </form>
+                <a asp-action="Create" class="btn whitespace-nowrap flex items-center gap-2">
+                    <iconify-icon icon="solar:add-circle-linear"></iconify-icon>
+                    <span>Thêm danh mục</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="flex flex-col">
+            <div class="-m-1.5 overflow-x-auto">
+                <div class="p-1.5 min-w-full inline-block align-middle">
+                    <table class="min-w-full divide-y divide-border dark:divide-darkborder">
+                        <thead>
+                            <tr>
+                                <th class="text-left p-4 ps-0 font-semibold text-dark dark:text-white">#</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Tên danh mục</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Mô tả</th>
+                                <th class="text-left p-4 font-semibold text-dark dark:text-white">Số sách</th>
+                                <th class="text-right p-4 font-semibold text-dark dark:text-white">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border dark:divide-darkborder">
+                            @if (Model.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="5" class="p-6 text-center text-bodytext dark:text-darklink">Không có dữ liệu</td>
+                                </tr>
+                            }
+                            @foreach (var category in Model)
+                            {
+                                <tr>
+                                    <td class="p-4 ps-0 whitespace-nowrap">@category.Id</td>
+                                    <td class="p-4 whitespace-nowrap"><h6 class="mb-0">@category.Name</h6></td>
+                                    <td class="p-4 text-bodytext dark:text-darklink">@category.Description</td>
+                                    <td class="p-4">
+                                        <span class="badge-md bg-lightprimary">@(counts.GetValueOrDefault(category.Id))</span>
+                                    </td>
+                                    <td class="p-4 text-right">
+                                        <div class="flex justify-end gap-2">
+                                            <a asp-action="Edit" asp-route-id="@category.Id"
+                                               class="btn-outline-primary h-9 w-9 flex items-center justify-center !p-0" title="Sửa">
+                                                <iconify-icon icon="solar:pen-linear"></iconify-icon>
+                                            </a>
+                                            <button type="button"
+                                                    class="btn-light-error h-9 w-9 flex items-center justify-center rounded-md"
+                                                    title="Xóa" data-hs-overlay="#delete-modal-@category.Id">
+                                                <iconify-icon icon="solar:trash-bin-trash-linear"></iconify-icon>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@foreach (var category in Model)
+{
+    <partial name="_DeleteModal" model='new DeleteModalModel(category.Id, $"Bạn có chắc muốn xóa danh mục \"{category.Name}\"? Hành động này không thể hoàn tác.")' />
+}

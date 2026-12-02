@@ -1,0 +1,255 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Thống kê";
+    var monthName = DateTime.Today.ToString("MM/yyyy");
+    var borrowedPct = Model.TotalCopies == 0 ? 0 : (int)Math.Round(Model.BorrowedCopies * 100.0 / Model.TotalCopies);
+}
+
+<div class="grid grid-cols-12 gap-6">
+
+    <!-- Banner -->
+    <div class="col-span-12">
+        <div class="card bg-gradient-to-r from-primary to-secondary">
+            <div class="card-body flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h5 class="text-xl font-semibold text-white mb-1">Chào mừng trở lại, @User.Identity?.Name 👋</h5>
+                    <p class="text-white/80">
+                        @if (Model.OverdueCopies > 0)
+                        {
+                            <span>Hiện có <strong>@Model.OverdueCopies</strong> cuốn đang quá hạn chưa trả.</span>
+                        }
+                        else
+                        {
+                            <span>Không có sách nào quá hạn. Thư viện đang hoạt động tốt.</span>
+                        }
+                    </p>
+                </div>
+                <div class="flex gap-3">
+                    <a asp-controller="Loans" asp-action="Create" class="btn bg-white !text-primary hover:bg-white/90">Tạo phiếu mượn</a>
+                    <a asp-controller="Loans" asp-action="Index" asp-route-status="overdue" class="btn-outline !text-white !border-white/60">Xem quá hạn</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hàng 1: tổng quan -->
+    <div class="lg:col-span-3 sm:col-span-6 col-span-12">
+        <partial name="_StatCard" model='new StatCardModel("Đầu sách", Model.TotalTitles.ToString("N0"), $"{Model.TotalCategories} danh mục · {Model.TotalAuthors} tác giả · {Model.TotalPublishers} NXB", "solar:book-2-bold", "primary")' />
+    </div>
+    <div class="lg:col-span-3 sm:col-span-6 col-span-12">
+        <partial name="_StatCard" model='new StatCardModel("Tổng số bản", Model.TotalCopies.ToString("N0"), $"{Model.AvailableCopies} trong kho · {Model.BorrowedCopies} đang cho mượn", "solar:library-bold", "secondary")' />
+    </div>
+    <div class="lg:col-span-3 sm:col-span-6 col-span-12">
+        <partial name="_StatCard" model='new StatCardModel("Độc giả", Model.TotalReaders.ToString("N0"), Model.LockedReaders > 0 ? $"{Model.LockedReaders} tài khoản bị khóa" : "Không có tài khoản bị khóa", "solar:users-group-rounded-bold", "info")' />
+    </div>
+    <div class="lg:col-span-3 sm:col-span-6 col-span-12">
+        <partial name="_StatCard" model='new StatCardModel("Sách quá hạn", Model.OverdueCopies.ToString("N0"), $"{Model.OverdueLoans} phiếu · phạt tạm tính {Model.PendingFine:N0} ₫", "solar:clock-circle-bold", "error")' />
+    </div>
+
+    <!-- Hàng 2: tháng này -->
+    <div class="lg:col-span-3 sm:col-span-6 col-span-12">
+        <partial name="_StatCard" model='new StatCardModel("Phiếu mượn tháng " + monthName, Model.LoansThisMonth.ToString("N0"), $"{Model.BorrowedThisMonth} lượt mượn sách", "solar:bill-list-bold", "primary")' />
+    </div>
+    <div class="lg:col-span-3 sm:col-span-6 col-span-12">
+        <partial name="_StatCard" model='new StatCardModel("Lượt trả tháng " + monthName, Model.ReturnedThisMonth.ToString("N0"), "cuốn đã được trả", "solar:check-circle-bold", "success")' />
+    </div>
+    <div class="lg:col-span-3 sm:col-span-6 col-span-12">
+        <partial name="_StatCard" model='new StatCardModel("Tiền phạt tháng " + monthName, Model.FinesThisMonth.ToString("N0") + " ₫", "thu từ sách trả trễ", "solar:wallet-money-bold", "warning")' />
+    </div>
+    <div class="lg:col-span-3 sm:col-span-6 col-span-12">
+        <partial name="_StatCard" model='new StatCardModel("Đang cho mượn", borrowedPct + "%", $"{Model.OutOfStockTitles} đầu sách đã hết bản", "solar:pie-chart-2-bold", "secondary")' />
+    </div>
+
+    <!-- Biểu đồ mượn / trả + trạng thái phiếu -->
+    <div class="lg:col-span-8 col-span-12">
+        <div class="card h-full">
+            <div class="card-body">
+                <h5 class="card-title mb-1">Lượt mượn / trả theo tháng</h5>
+                <p class="card-subtitle mb-6">@Model.MonthLabels.Count tháng gần nhất, tính theo cuốn sách</p>
+                <div id="chart-monthly"></div>
+            </div>
+        </div>
+    </div>
+    <div class="lg:col-span-4 col-span-12">
+        <div class="card h-full">
+            <div class="card-body">
+                <h5 class="card-title mb-1">Trạng thái phiếu mượn</h5>
+                <p class="card-subtitle mb-6">@Model.TotalLoans phiếu từ trước đến nay</p>
+                <div id="chart-loan-status"></div>
+                <p id="empty-loan-status" class="hidden text-bodytext dark:text-darklink py-12 text-center">Chưa có phiếu mượn nào.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh mục + Top sách + Top độc giả -->
+    <div class="lg:col-span-4 col-span-12">
+        <div class="card h-full">
+            <div class="card-body">
+                <h5 class="card-title mb-1">Đầu sách theo danh mục</h5>
+                <p class="card-subtitle mb-6">Cơ cấu kho sách</p>
+                <div id="chart-category"></div>
+                <p id="empty-category" class="hidden text-bodytext dark:text-darklink py-12 text-center">Chưa có sách nào.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="lg:col-span-4 col-span-12">
+        <div class="card h-full">
+            <div class="card-body">
+                <h5 class="card-title mb-1">Sách được mượn nhiều nhất</h5>
+                <p class="card-subtitle mb-4">Top 5, từ trước đến nay</p>
+                @if (Model.TopBooks.Count == 0)
+                {
+                    <p class="text-bodytext dark:text-darklink py-6 text-center">Chưa có lượt mượn nào.</p>
+                }
+                @foreach (var (book, index) in Model.TopBooks.Select((b, i) => (b, i + 1)))
+                {
+                    <div class="flex items-center gap-3 py-3 border-b border-border dark:border-darkborder last:border-0">
+                        <span class="w-5 text-sm font-semibold text-bodytext dark:text-darklink">@index</span>
+                        <partial name="_Thumb" model='new ThumbModel(book.ImageUrl, "solar:book-2-linear")' />
+                        <div class="grow min-w-0">
+                            <h6 class="mb-0 truncate">@book.Title</h6>
+                            <p class="text-xs text-bodytext dark:text-darklink truncate">@book.Author</p>
+                        </div>
+                        <span class="badge-md bg-lightprimary shrink-0">@book.Count lượt</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="lg:col-span-4 col-span-12">
+        <div class="card h-full">
+            <div class="card-body">
+                <h5 class="card-title mb-1">Độc giả mượn nhiều nhất</h5>
+                <p class="card-subtitle mb-4">Top 5, từ trước đến nay</p>
+                @if (Model.TopReaders.Count == 0)
+                {
+                    <p class="text-bodytext dark:text-darklink py-6 text-center">Chưa có lượt mượn nào.</p>
+                }
+                @foreach (var (reader, index) in Model.TopReaders.Select((r, i) => (r, i + 1)))
+                {
+                    <div class="flex items-center gap-3 py-3 border-b border-border dark:border-darkborder last:border-0">
+                        <span class="w-5 text-sm font-semibold text-bodytext dark:text-darklink">@index</span>
+                        <span class="h-10 w-10 rounded-full bg-lightprimary text-primary flex items-center justify-center font-semibold shrink-0">
+                            @(reader.Name.Substring(0, 1).ToUpper())
+                        </span>
+                        <div class="grow min-w-0">
+                            <h6 class="mb-0 truncate">@reader.Name</h6>
+                            <p class="text-xs text-bodytext dark:text-darklink truncate">@reader.Email</p>
+                        </div>
+                        <span class="badge-md bg-lightsecondary text-secondary shrink-0">@reader.Count cuốn</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh sách quá hạn -->
+    <div class="col-span-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="sm:flex items-center justify-between mb-4">
+                    <div>
+                        <h5 class="card-title">Sách quá hạn cần thu hồi</h5>
+                        <p class="card-subtitle">Hiển thị tối đa 8 cuốn quá hạn lâu nhất</p>
+                    </div>
+                    <a asp-controller="Loans" asp-action="Index" asp-route-status="overdue" class="text-primary text-sm font-medium hover:underline">Xem tất cả</a>
+                </div>
+
+                @if (Model.Overdue.Count == 0)
+                {
+                    <p class="text-bodytext dark:text-darklink py-6 text-center">Không có sách nào quá hạn.</p>
+                }
+                else
+                {
+                    <div class="-m-1.5 overflow-x-auto">
+                        <div class="p-1.5 min-w-full inline-block align-middle">
+                            <table class="min-w-full divide-y divide-border dark:divide-darkborder">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left p-4 ps-0 font-semibold text-dark dark:text-white">Phiếu</th>
+                                        <th class="text-left p-4 font-semibold text-dark dark:text-white">Độc giả</th>
+                                        <th class="text-left p-4 font-semibold text-dark dark:text-white">Sách</th>
+                                        <th class="text-left p-4 font-semibold text-dark dark:text-white">Hạn trả</th>
+                                        <th class="text-left p-4 font-semibold text-dark dark:text-white">Trễ</th>
+                                        <th class="text-right p-4 font-semibold text-dark dark:text-white">Phạt tạm tính</th>
+                                        <th class="text-right p-4 font-semibold text-dark dark:text-white"></th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-border dark:divide-darkborder">
+                                    @foreach (var row in Model.Overdue)
+                                    {
+                                        <tr>
+                                            <td class="p-4 ps-0 whitespace-nowrap font-medium">@row.LoanCode</td>
+                                            <td class="p-4 whitespace-nowrap">@row.Reader</td>
+                                            <td class="p-4">@row.Book</td>
+                                            <td class="p-4 whitespace-nowrap text-bodytext dark:text-darklink">@row.DueDate.ToString("dd/MM/yyyy")</td>
+                                            <td class="p-4 whitespace-nowrap"><span class="badge-md bg-lighterror text-error">@row.LateDays ngày</span></td>
+                                            <td class="p-4 whitespace-nowrap text-right text-error font-medium">@row.EstimatedFine.ToString("N0") ₫</td>
+                                            <td class="p-4 text-right">
+                                                <a asp-controller="Loans" asp-action="Details" asp-route-id="@row.LoanId"
+                                                   class="btn-outline-primary rounded-md py-1.5 px-3 text-sm">Xử lý</a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts@4.7.0/dist/apexcharts.min.js"></script>
+    <script>
+        const font = "DM Sans, sans-serif";
+        const monthLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthLabels));
+        const monthBorrowed = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthBorrowed));
+        const monthReturned = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthReturned));
+        const categoryLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryLabels));
+        const categoryCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryCounts));
+        const loanStatus = [@Model.LoansBorrowing, @Model.LoansOverdue, @Model.LoansReturned];
+
+        new ApexCharts(document.querySelector("#chart-monthly"), {
+            chart: { type: "bar", height: 320, toolbar: { show: false }, fontFamily: font },
+            series: [
+                { name: "Lượt mượn", data: monthBorrowed },
+                { name: "Lượt trả", data: monthReturned },
+            ],
+            xaxis: { categories: monthLabels },
+            yaxis: { labels: { formatter: (v) => Math.round(v) }, min: 0 },
+            colors: ["#5D87FF", "#13DEB9"],
+            plotOptions: { bar: { borderRadius: 6, columnWidth: "55%" } },
+            dataLabels: { enabled: false },
+            legend: { position: "top", horizontalAlign: "right" },
+            grid: { borderColor: "rgba(0,0,0,0.05)" },
+        }).render();
+
+        function donut(selector, emptySelector, series, labels, colors) {
+            if (series.reduce((a, b) => a + b, 0) === 0) {
+                document.querySelector(selector).classList.add("hidden");
+                document.querySelector(emptySelector).classList.remove("hidden");
+                return;
+            }
+            new ApexCharts(document.querySelector(selector), {
+                chart: { type: "donut", height: 300, fontFamily: font },
+                series: series,
+                labels: labels,
+                colors: colors,
+                legend: { position: "bottom" },
+                dataLabels: { enabled: true },
+                plotOptions: { pie: { donut: { size: "62%" } } },
+            }).render();
+        }
+
+        donut("#chart-loan-status", "#empty-loan-status", loanStatus,
+            ["Đang mượn", "Quá hạn", "Đã trả"], ["#5D87FF", "#FA896B", "#13DEB9"]);
+
+        donut("#chart-category", "#empty-category", categoryCounts, categoryLabels,
+            ["#5D87FF", "#49BEFF", "#13DEB9", "#FFAE1F", "#FA896B", "#8763DA", "#A0AEC0"]);
+    </script>
+}

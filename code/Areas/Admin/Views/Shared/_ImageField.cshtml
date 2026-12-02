@@ -1,0 +1,44 @@
+@model ImageFieldModel
+@{
+    var inputId = "img-" + Guid.NewGuid().ToString("N")[..8];
+    var hasImage = !string.IsNullOrEmpty(Model.CurrentUrl);
+    var error = ViewData.ModelState["ImageFile"]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+
+<div class="mb-4">
+    <label for="@inputId" class="block mb-1 text-sm font-medium text-dark dark:text-white">@Model.Label</label>
+    <div class="flex items-start gap-4">
+        <img id="@inputId-preview" src="@Model.CurrentUrl" alt=""
+             class="h-28 w-28 rounded-md object-cover border border-border dark:border-darkborder @(hasImage ? "" : "hidden")" />
+        <div class="grow">
+            <input type="file" id="@inputId" name="ImageFile" class="form-control"
+                   accept="image/png,image/jpeg,image/webp,image/gif" />
+            <p class="text-xs text-bodytext dark:text-darklink mt-1">JPG, PNG, WEBP hoặc GIF, tối đa 5 MB.</p>
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <span class="text-error text-xs">@error</span>
+            }
+            @if (hasImage)
+            {
+                <label class="flex items-center gap-2 mt-2 text-sm">
+                    <input type="checkbox" name="RemoveImage" value="true" />
+                    <span>Xóa ảnh hiện tại</span>
+                </label>
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var input = document.getElementById('@inputId');
+        var preview = document.getElementById('@inputId-preview');
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            if (file) {
+                preview.src = URL.createObjectURL(file);
+                preview.classList.remove('hidden');
+            }
+        });
+    })();
+</script>
